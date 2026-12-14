@@ -5,9 +5,9 @@ import {
   appendAuditLog,
   constantTimeStringEqual,
   createSessionForAccount,
+  getConfiguredEnvOwnerCredentials,
   getOrCreateOwnerAccountForEnvOrFirebase,
   getStore,
-  hasEnvOwnerCredentials,
   revokeSessionByToken,
   toSessionUser,
   verifyPassword,
@@ -29,9 +29,9 @@ export async function POST(req: NextRequest) {
   }
 
   // Configured environment Owner Admin password always takes precedence
-  if (hasEnvOwnerCredentials()) {
-    const envId = (process.env.HUB_OWNER_ADMIN_ID || 'owner').trim();
-    const envPass = (process.env.HUB_OWNER_ADMIN_PASSWORD || '').trim();
+  const envCreds = getConfiguredEnvOwnerCredentials();
+  if (envCreds) {
+    const { envId, envPass } = envCreds;
     if (
       loginId.toLowerCase() === envId.toLowerCase() &&
       constantTimeStringEqual(password, envPass)

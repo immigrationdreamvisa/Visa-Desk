@@ -524,8 +524,53 @@ export function serializeClientCaseSummary(
   };
 }
 
+function stripMatchingQuotes(raw: string): string {
+  const s = raw.trim();
+  if (
+    (s.startsWith('"') && s.endsWith('"') && s.length >= 2) ||
+    (s.startsWith("'") && s.endsWith("'") && s.length >= 2)
+  ) {
+    return s.slice(1, -1);
+  }
+  return s;
+}
+
+function readEnvLocalOverrides(): Record<string, string> {
+  if (process.env.VERCEL) return {};
+  try {
+    const envPath = path.resolve(process.cwd(), '.env.local');
+    if (!fs.existsSync(envPath)) return {};
+    const out: Record<string, string> = {};
+    for (const rawLine of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eq = line.indexOf('=');
+      if (eq === -1) continue;
+      const key = line.slice(0, eq).trim();
+      const val = stripMatchingQuotes(line.slice(eq + 1));
+      if (key) out[key] = val;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function getConfiguredEnvOwnerCredentials(): { envId: string; envPass: string } | null {
+  const fileOverrides = readEnvLocalOverrides();
+  const envPass = stripMatchingQuotes(
+    fileOverrides.HUB_OWNER_ADMIN_PASSWORD ?? process.env.HUB_OWNER_ADMIN_PASSWORD ?? ''
+  ).trim();
+  if (!envPass) return null;
+  const envId =
+    stripMatchingQuotes(
+      fileOverrides.HUB_OWNER_ADMIN_ID ?? process.env.HUB_OWNER_ADMIN_ID ?? 'owner'
+    ).trim() || 'owner';
+  return { envId, envPass };
+}
+
 export function hasEnvOwnerCredentials(): boolean {
-  return Boolean((process.env.HUB_OWNER_ADMIN_PASSWORD || '').trim());
+  return Boolean(getConfiguredEnvOwnerCredentials());
 }
 
 export function hasClaimedOwnerAccount(): boolean {
