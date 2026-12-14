@@ -1,0 +1,6 @@
+{
+  "name": "Office Visa Case Hub",
+  "description": "Standalone multi-site admin dashboard and client portal for managing client accounts, site-specific visa forms, and internal case summaries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
