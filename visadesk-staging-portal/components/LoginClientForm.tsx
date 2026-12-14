@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Eye, EyeOff, Info, KeyRound, Lock } from 'lucide-react';
+import { withPortalBasePath } from '@/lib/base-path';
 
 interface LoginClientFormProps {
   isConfigured: boolean;
@@ -27,7 +28,7 @@ export function LoginClientForm({
 
   useEffect(() => {
     if (clearStaleCookie) {
-      void fetch('/api/portal/logout', { method: 'POST' });
+      void fetch(withPortalBasePath('/api/portal/logout'), { method: 'POST' });
     }
   }, [clearStaleCookie]);
 
@@ -36,7 +37,7 @@ export function LoginClientForm({
     setError(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/portal/login', {
+      const res = await fetch(withPortalBasePath('/api/portal/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

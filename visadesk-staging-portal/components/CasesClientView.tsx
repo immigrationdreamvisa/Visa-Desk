@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import type { PortalCaseSummary, PortalSessionUser, PortalSiteInfo } from '@/lib/types';
+import { withPortalBasePath } from '@/lib/base-path';
 
 interface CasesClientViewProps {
   initialUser: PortalSessionUser;
@@ -49,7 +50,7 @@ export function CasesClientView({
     setRefreshing(true);
     setError(null);
     try {
-      const res = await fetch('/api/portal/cases', { cache: 'no-store' });
+      const res = await fetch(withPortalBasePath('/api/portal/cases'), { cache: 'no-store' });
       if (res.status === 401) {
         router.replace('/login');
         router.refresh();

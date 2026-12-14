@@ -31,8 +31,20 @@ function isRealValue(val: string): boolean {
 }
 
 export function getPortalServerConfig(): PortalServerConfig {
-  const baseUrl = (process.env.VISADESK_BASE_URL || '').trim().replace(/\/+$/, '');
-  const portalOrigin = (process.env.VISADESK_PORTAL_ORIGIN || 'http://localhost:3100').trim();
+  // Prefer Vercel Services binding URL (VISADESK_API_URL) at runtime; fall back to VISADESK_BASE_URL for standalone local dev.
+  const baseUrl = (process.env.VISADESK_API_URL || process.env.VISADESK_BASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  const explicitOrigin = (process.env.VISADESK_PORTAL_ORIGIN || '').trim();
+  const vercelHost = (
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    process.env.VERCEL_URL ||
+    ''
+  ).trim();
+  const portalOrigin =
+    explicitOrigin ||
+    (vercelHost ? `https://${vercelHost.replace(/^https?:\/\//, '')}` : '') ||
+    (process.env.NODE_ENV !== 'production' ? 'http://localhost:3100' : '');
 
   const sites: ConfiguredPortalSite[] = [];
   const addSiteIfValid = (rawId: string | undefined, rawKey: string | undefined, rawLabel: string) => {
@@ -65,7 +77,7 @@ export function getPortalServerConfig(): PortalServerConfig {
   );
 
   const missingVars: string[] = [];
-  if (!baseUrl) missingVars.push('VISADESK_BASE_URL');
+  if (!baseUrl) missingVars.push('VISADESK_API_URL (or VISADESK_BASE_URL)');
   if (sites.length === 0) {
     missingVars.push('VISADESK_SITE_ID', 'VISADESK_PORTAL_KEY');
   }
@@ -207,8 +219,10 @@ export async function callVisaDeskPortalApi<T>(
   const headers: Record<string, string> = {
     'X-Site-Id': targetSite.siteId,
     'X-Portal-Key': targetSite.portalKey,
-    Origin: cfg.portalOrigin,
   };
+  if (cfg.portalOrigin) {
+    headers.Origin = cfg.portalOrigin;
+  }
   if (options.token) {
     headers.Authorization = `Bearer ${options.token}`;
   }
@@ -217,7 +231,9 @@ export async function callVisaDeskPortalApi<T>(
   }
 
   try {
-    const res = await fetch(`${cfg.baseUrl}${endpointPath}`, {
+    const normalizedBase = cfg.baseUrl.endsWith('/') ? cfg.baseUrl : `${cfg.baseUrl}/`;
+    const targetUrl = new URL(endpointPath.replace(/^\/+/, ''), normalizedBase);
+    const res = await fetch(targetUrl, {
       method: options.method || 'GET',
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,

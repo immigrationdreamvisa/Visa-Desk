@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Building2, LogOut, ShieldCheck } from 'lucide-react';
+import { withPortalBasePath } from '@/lib/base-path';
 
 interface PortalHeaderProps {
   portalTitle?: string;
@@ -16,7 +17,7 @@ export function PortalHeader({ portalTitle, clientLoginId }: PortalHeaderProps) 
   const handleLogout = async () => {
     setSigningOut(true);
     try {
-      await fetch('/api/portal/logout', { method: 'POST' });
+      await fetch(withPortalBasePath('/api/portal/logout'), { method: 'POST' });
     } finally {
       router.replace('/login');
       router.refresh();
