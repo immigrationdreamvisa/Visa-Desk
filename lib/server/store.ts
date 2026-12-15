@@ -578,7 +578,10 @@ export function hasClaimedOwnerAccount(): boolean {
   return store.accounts.some((a) => a.role === 'owner_admin' && a.active);
 }
 
-export function getOrCreateOwnerAccountForEnvOrFirebase(loginId: string): StoredAccount {
+export function getOrCreateOwnerAccountForEnvOrFirebase(
+  loginId: string,
+  verifiedPlainPassword?: string
+): StoredAccount {
   const store = getStore();
   const existing = store.accounts.find(
     (a) =>
@@ -586,7 +589,19 @@ export function getOrCreateOwnerAccountForEnvOrFirebase(loginId: string): Stored
       a.active &&
       a.loginId.toLowerCase() === loginId.toLowerCase()
   );
-  if (existing) return existing;
+  if (existing) {
+    if (
+      verifiedPlainPassword &&
+      !verifyPassword(verifiedPlainPassword, existing.passwordHash, existing.passwordSalt)
+    ) {
+      const { hash, salt } = hashPassword(verifiedPlainPassword);
+      existing.passwordHash = hash;
+      existing.passwordSalt = salt;
+      existing.updatedAt = new Date().toISOString();
+      persistStore();
+    }
+    return existing;
+  }
 
   if (loginId === 'demo-admin') {
     const anyOwner = store.accounts.find((a) => a.role === 'owner_admin' && a.active);
@@ -594,8 +609,8 @@ export function getOrCreateOwnerAccountForEnvOrFirebase(loginId: string): Stored
   }
 
   const now = new Date().toISOString();
-  const randomSecret = crypto.randomBytes(24).toString('hex');
-  const { hash, salt } = hashPassword(randomSecret);
+  const secretInput = verifiedPlainPassword || crypto.randomBytes(24).toString('hex');
+  const { hash, salt } = hashPassword(secretInput);
   const owner: StoredAccount = {
     id: generateId('acc'),
     userUid: generateUserUid(),

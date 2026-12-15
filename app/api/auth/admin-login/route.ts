@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       loginId.toLowerCase() === envId.toLowerCase() &&
       constantTimeStringEqual(password, envPass)
     ) {
-      const owner = getOrCreateOwnerAccountForEnvOrFirebase(envId);
+      const owner = getOrCreateOwnerAccountForEnvOrFirebase(envId, envPass);
       const session = createSessionForAccount(owner);
       appendAuditLog({
         actor: owner,
